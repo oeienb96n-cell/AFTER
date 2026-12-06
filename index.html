@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>تسجيل بطولات CAVE</title>
+<style>
+*{box-sizing:border-box}body{background:#050505;color:#fff;font-family:'Segoe UI',Tahoma,sans-serif;margin:0;padding:18px}
+.w{max-width:480px;margin:auto}h1{color:#eccc68;text-align:center;font-size:1.5em}
+.card{background:#111;border:1px solid #2a3446;border-radius:16px;padding:16px;margin-bottom:14px}
+.empty{text-align:center;padding:30px;color:#9aa}
+input{width:100%;background:#05070d;color:#fff;border:1px solid #2a3446;border-radius:10px;padding:12px;font:inherit;margin:6px 0}
+button{width:100%;background:#2ed573;color:#06120a;border:0;border-radius:10px;padding:13px;font:inherit;font-weight:700;margin-top:6px}
+button:disabled{opacity:.5}.m{color:#9aa;font-size:.9em;line-height:1.8}.ok{color:#2ed573;text-align:center;line-height:1.9}
+.t{font-size:1.2em;font-weight:700;color:#00d2ff}.b{background:#3a2e0d;color:#eccc68;padding:2px 10px;border-radius:20px;font-size:.8em}
+</style></head><body><div class="w"><h1>🏆 بطولات CAVE Coffee</h1><div id="c" class="card empty">جارِ التحميل...</div></div>
+<script>
+const DB=(new URLSearchParams(location.search).get('db')||'').replace(/\/+$/,''),c=document.getElementById('c');
+const esc=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
+let D={};
+async function load(){
+  if(!DB){c.textContent='الرابط غير صحيح. اطلب من الكافيه الـ QR الصحيح.';return}
+  try{
+    D=await (await fetch(DB+'/public/tournaments.json')).json()||{};
+    const ids=Object.keys(D);
+    if(!ids.length){c.className='card empty';c.innerHTML='<div style="font-size:2em">🎮</div>لا توجد بطولات حالياً<br><small>تابعنا، هنعلن عن البطولة الجاية قريب</small>';return}
+    c.outerHTML=ids.map(id=>{const t=D[id];return `<div class="card" id="k${id}"><div class="t">${esc(t.name)}</div>
+    <div class="m">🎮 ${esc(t.game)}<br>📅 ${esc(t.date||'هيتم الإعلان عنه')}<br>💰 رسوم الاشتراك: ${esc(t.fee)} ج
+    ${t.left>0?`<br>🔥 متبقي ${t.left} مكان`:'<br><span class="b">العدد اكتمل — التسجيل على قائمة الانتظار</span>'}</div>
+    <input id="n${id}" placeholder="الاسم" maxlength="60"><input id="p${id}" type="tel" placeholder="رقم الموبايل (واتساب)" maxlength="20">
+    <button onclick="reg('${id}',this)">سجّل الآن</button></div>`}).join('');
+  }catch(e){c.textContent='تعذر التحميل، جرّب تاني.'}
+}
+async function reg(id,b){
+  const n=document.getElementById('n'+id).value.trim(),p=document.getElementById('p'+id).value.replace(/[\s-]/g,'');
+  if(n.length<2)return alert('اكتب اسمك');
+  if(!/^(?:\+?20|0)?1[0125]\d{8}$/.test(p))return alert('اكتب رقم موبايل مصري صحيح');
+  b.disabled=true;
+  try{
+    const r=await fetch(`${DB}/regs/${id}.json`,{method:'POST',body:JSON.stringify({name:n,phone:p,ts:Date.now()})});
+    if(!r.ok)throw 0;const t=D[id];
+    document.getElementById('k'+id).innerHTML=`<div class="ok">✅ تم تسجيلك يا ${esc(n)}!<br>هيوصلك رسالة على واتساب من الكافيه.<br>⚠️ حجزك مش بيتأكد غير بعد دفع <b>${esc(t.fee)} ج</b><br>${esc(t.pay||'')}<br>📅 ${esc(t.date||'')}</div>`;
+  }catch(e){b.disabled=false;alert('حصلت مشكلة، جرّب تاني')}
+}
+load();
+</script></body></html>
